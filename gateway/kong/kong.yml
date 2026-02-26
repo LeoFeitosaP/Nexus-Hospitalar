@@ -1,0 +1,113 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: agendamento-service
+    url: http://app-agendamento:8081
+    routes:
+      - name: agendamento-routes
+        paths:
+          - /api/pacientes
+          - /api/cadastro
+          - /api/autenticacao
+        strip_path: false
+      - name: agendamento-docs
+        paths:
+          - /docs/agendamento
+        strip_path: true
+        plugins:
+          - name: request-transformer
+            config:
+              add:
+                headers:
+                  - "X-Forwarded-Prefix:/docs/agendamento"
+
+  - name: centro-cirurgico-service
+    url: http://app-centro-cirurgico:8082
+    routes:
+      - name: procedimento-routes
+        paths:
+          - /api/procedimentos/medicos-admin
+          - /api/procedimentos
+        strip_path: false
+        plugins:
+          - name: proxy-cache
+            config:
+              request_method: [ "GET" ]
+              response_code: [ 200 ]
+              content_type: [ "application/json" ]
+              cache_ttl: 300
+              strategy: memory
+      - name: centro-cirurgico-docs
+        paths:
+          - /docs/centro-cirurgico
+        strip_path: true
+        plugins:
+          - name: request-transformer
+            config:
+              add:
+                headers:
+                  - "X-Forwarded-Prefix:/docs/centro-cirurgico"
+
+  - name: clinica-service
+    url: http://app-clinica:8083
+    routes:
+      - name: clinica-routes
+        paths:
+          - /api/consultas
+          - /api/medicos
+        strip_path: false
+        plugins:
+          - name: proxy-cache
+            config:
+              request_method: [ "GET" ]
+              response_code: [ 200 ]
+              content_type: [ "application/json" ]
+              cache_ttl: 300
+              strategy: memory
+      - name: clinica-docs
+        paths:
+          - /docs/clinica
+        strip_path: true
+        plugins:
+          - name: request-transformer
+            config:
+              add:
+                headers:
+                  - "X-Forwarded-Prefix:/docs/clinica"
+
+  - name: doenca-service
+    url: http://app-doenca:8084
+    routes:
+      - name: doenca-routes
+        paths:
+          - /api/doencas
+          - /api/sintomas
+        strip_path: false
+        plugins:
+            - name: proxy-cache
+              config:
+                request_method: ["GET"]
+                response_code: [200]
+                content_type: ["application/json"]
+                cache_ttl: 300
+                strategy: memory
+      - name: doenca-docs
+        paths:
+          - /docs/doenca
+        strip_path: true
+        plugins:
+          - name: request-transformer
+            config:
+              add:
+                headers:
+                  - "X-Forwarded-Prefix:/docs/doenca"
+
+  - name: grafana-service
+    url: http://grafana:3000
+    routes:
+      - name: grafana-routes
+        paths:
+          - /grafana
+        strip_path: false
+        preserve_host: true

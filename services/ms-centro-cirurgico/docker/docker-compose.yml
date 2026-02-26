@@ -1,0 +1,55 @@
+services:
+  db-centro-cirurgico:
+    image: mysql:8.0
+    container_name: db-centro-cirurgico
+    environment:
+        MYSQL_ROOT_PASSWORD: password
+        MYSQL_DATABASE: centro_cirurgico
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data_centro_cirurgico:/var/lib/mysql
+    networks:
+        - internal_network
+    healthcheck:
+      test: [ "CMD", "mysqladmin" ,"ping", "-h", "localhost" ]
+      timeout: 20s
+      retries: 10
+
+  app-centro-cirurgico:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile
+    container_name: app-centro-cirurgico
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db-centro-cirurgico:3306/centro_cirurgico?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_REALM: hospital-realm
+      KEYCLOAK_CLIENT_ID: medical-app
+      KEYCLOAK_CLIENT_SECRET:
+      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/hospital-realm
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/hospital-realm/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/hospital-realm/protocol/openid-connect/token
+      KEYCLOAK_AUTH_URI: http://localhost:8080/realms/hospital-realm/protocol/openid-connect/auth
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/hospital-realm
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/hospital-realm/protocol/openid-connect/certs
+    depends_on:
+      db-centro-cirurgico:
+            condition: service_healthy
+    networks:
+      - internal_network
+      - hospital-network
+
+networks:
+  internal_network:
+    driver: bridge
+  hospital-network:
+    external: true
+
+volumes:
+  mysql_data_centro_cirurgico:
